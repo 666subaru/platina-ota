@@ -15,3 +15,283 @@ index 437973d..73d8665 100644
  
  # Partitions
  BOARD_SUPER_PARTITION_SYSTEM_DEVICE_SIZE := 3221225472
+diff --git a/device.mk b/device.mk
+index 6f0925d..a4cd91b 100644
+--- a/device.mk
++++ b/device.mk
+@@ -24,6 +24,10 @@ PRODUCT_PACKAGES += \
+     com.fingerprints.extension@1.0.vendor \
+     vendor.goodix.hardware.fingerprintextension@1.0.vendor
+ 
++# Gatekeeper: panik sonrasi tek seferlik temiz reboot (init/init.platina.gkfix.rc)
++PRODUCT_PACKAGES += \
++    init.platina.gkfix.rc
++
+ # FM
+ BOARD_HAVE_QCOM_FM := false
+ 
+diff --git a/init/Android.bp b/init/Android.bp
+index 2947b9f..d32c9cb 100644
+--- a/init/Android.bp
++++ b/init/Android.bp
+@@ -18,3 +18,12 @@ prebuilt_etc {
+     sub_dir: "init/hw",
+     vendor: true,
+ }
++
++// Panik sonrasi Gatekeeper PIN reddi icin tek seferlik temiz reboot.
++// sys.powerctl'yi yalniz init set edebildigi icin system_ext'te (vendor degil).
++prebuilt_etc {
++    name: "init.platina.gkfix.rc",
++    src: "init.platina.gkfix.rc",
++    sub_dir: "init",
++    system_ext_specific: true,
++}
+diff --git a/init/init.platina.gkfix.rc b/init/init.platina.gkfix.rc
+new file mode 100644
+index 0000000..d876995
+--- /dev/null
++++ b/init/init.platina.gkfix.rc
+@@ -0,0 +1,242 @@
++# init.platina.gkfix.rc  (system_ext, init baglaminda calisir)
++#
++# SORUN: Cihaz donanimsal olarak arada kernel panigiyle kendiliginden yeniden
++# basliyor (kernel_panic,bug — memlat/lpm_cpuidle, ROM'dan bagimsiz). Panik sonrasi
++# acilista Qualcomm Gatekeeper TA DOGRU PIN'i reddediyor:
++#     GatekeeperHalDevice: verify_legacy / ret: 0 / resp->status: -30
++# Temiz bir yeniden baslatma sorunu gideriyor (6 Ara 2026, log ile dogrulandi).
++#
++# COZUM: Panik/watchdog sonrasi acilista, kullanici PIN girmeden once bir kez
++# temiz yeniden baslat.
++#
++# Kosullar: acilis tamam + kilit bu acilista acilmadi + korumali (armed) + sebep panik/watchdog.
++#
++# DONGU KORUMASI: persist.platina.gkfix.armed yalniz kullanici kilidi BASARIYLA
++# actiginda (CE depolama acildiginda) 1 olur; yeniden baslatmadan once 0'a cekilir.
++# En kotu durumda tek fazladan reboot olur, asla dongu olmaz. Ilk kurulumda deger
++# bos oldugu icin ilk kilit acilisina kadar devre disidir.
++#
++# sys.powerctl yalniz init domain'i tarafindan set edilebilir (vendor_init EDEMEZ),
++# bu yuzden dosya /system_ext/etc/init altinda.
++
++# KILIT ACIKKEN ASLA: tetik yalniz kullanici kilidi bu acilista henuz acmamisken
++# calisir. Boylece panik sonrasi PIN bir sekilde kabul edilse bile, kilit acildigi
++# anda telefon kullanilirken yeniden baslamaz.
++on post-fs-data
++    setprop sys.platina.gkfix.locked 1
++
++on property:sys.user.0.ce_available=true
++    setprop sys.platina.gkfix.locked 0
++    setprop persist.platina.gkfix.armed 1
++
++on property:sys.boot_completed=1 && property:persist.platina.gkfix.armed=1 && property:sys.platina.gkfix.locked=1 && property:sys.boot.reason=kernel_panic
++    setprop persist.platina.gkfix.armed 0
++    setprop persist.platina.gkfix.last kernel_panic
++    setprop sys.powerctl reboot,gkfix
++
++on property:sys.boot_completed=1 && property:persist.platina.gkfix.armed=1 && property:sys.platina.gkfix.locked=1 && property:sys.boot.reason=kernel_panic,adsp
++    setprop persist.platina.gkfix.armed 0
++    setprop persist.platina.gkfix.last kernel_panic,adsp
++    setprop sys.powerctl reboot,gkfix
++
++on property:sys.boot_completed=1 && property:persist.platina.gkfix.armed=1 && property:sys.platina.gkfix.locked=1 && property:sys.boot.reason=kernel_panic,atomic
++    setprop persist.platina.gkfix.armed 0
++    setprop persist.platina.gkfix.last kernel_panic,atomic
++    setprop sys.powerctl reboot,gkfix
++
++on property:sys.boot_completed=1 && property:persist.platina.gkfix.armed=1 && property:sys.platina.gkfix.locked=1 && property:sys.boot.reason=kernel_panic,audit
++    setprop persist.platina.gkfix.armed 0
++    setprop persist.platina.gkfix.last kernel_panic,audit
++    setprop sys.powerctl reboot,gkfix
++
++on property:sys.boot_completed=1 && property:persist.platina.gkfix.armed=1 && property:sys.platina.gkfix.locked=1 && property:sys.boot.reason=kernel_panic,BUG
++    setprop persist.platina.gkfix.armed 0
++    setprop persist.platina.gkfix.last kernel_panic,BUG
++    setprop sys.powerctl reboot,gkfix
++
++on property:sys.boot_completed=1 && property:persist.platina.gkfix.armed=1 && property:sys.platina.gkfix.locked=1 && property:sys.boot.reason=kernel_panic,bug
++    setprop persist.platina.gkfix.armed 0
++    setprop persist.platina.gkfix.last kernel_panic,bug
++    setprop sys.powerctl reboot,gkfix
++
++on property:sys.boot_completed=1 && property:persist.platina.gkfix.armed=1 && property:sys.platina.gkfix.locked=1 && property:sys.boot.reason=kernel_panic,dsps
++    setprop persist.platina.gkfix.armed 0
++    setprop persist.platina.gkfix.last kernel_panic,dsps
++    setprop sys.powerctl reboot,gkfix
++
++on property:sys.boot_completed=1 && property:persist.platina.gkfix.armed=1 && property:sys.platina.gkfix.locked=1 && property:sys.boot.reason=kernel_panic,hung
++    setprop persist.platina.gkfix.armed 0
++    setprop persist.platina.gkfix.last kernel_panic,hung
++    setprop sys.powerctl reboot,gkfix
++
++on property:sys.boot_completed=1 && property:persist.platina.gkfix.armed=1 && property:sys.platina.gkfix.locked=1 && property:sys.boot.reason=kernel_panic,hung,rcu
++    setprop persist.platina.gkfix.armed 0
++    setprop persist.platina.gkfix.last kernel_panic,hung,rcu
++    setprop sys.powerctl reboot,gkfix
++
++on property:sys.boot_completed=1 && property:persist.platina.gkfix.armed=1 && property:sys.platina.gkfix.locked=1 && property:sys.boot.reason=kernel_panic,init
++    setprop persist.platina.gkfix.armed 0
++    setprop persist.platina.gkfix.last kernel_panic,init
++    setprop sys.powerctl reboot,gkfix
++
++on property:sys.boot_completed=1 && property:persist.platina.gkfix.armed=1 && property:sys.platina.gkfix.locked=1 && property:sys.boot.reason=kernel_panic,modem
++    setprop persist.platina.gkfix.armed 0
++    setprop persist.platina.gkfix.last kernel_panic,modem
++    setprop sys.powerctl reboot,gkfix
++
++on property:sys.boot_completed=1 && property:persist.platina.gkfix.armed=1 && property:sys.platina.gkfix.locked=1 && property:sys.boot.reason=kernel_panic,NULL
++    setprop persist.platina.gkfix.armed 0
++    setprop persist.platina.gkfix.last kernel_panic,NULL
++    setprop sys.powerctl reboot,gkfix
++
++on property:sys.boot_completed=1 && property:persist.platina.gkfix.armed=1 && property:sys.platina.gkfix.locked=1 && property:sys.boot.reason=kernel_panic,null
++    setprop persist.platina.gkfix.armed 0
++    setprop persist.platina.gkfix.last kernel_panic,null
++    setprop sys.powerctl reboot,gkfix
++
++on property:sys.boot_completed=1 && property:persist.platina.gkfix.armed=1 && property:sys.platina.gkfix.locked=1 && property:sys.boot.reason=kernel_panic,oom
++    setprop persist.platina.gkfix.armed 0
++    setprop persist.platina.gkfix.last kernel_panic,oom
++    setprop sys.powerctl reboot,gkfix
++
++on property:sys.boot_completed=1 && property:persist.platina.gkfix.armed=1 && property:sys.platina.gkfix.locked=1 && property:sys.boot.reason=kernel_panic,_sde_encoder_phys_cmd_handle_ppdone_timeout
++    setprop persist.platina.gkfix.armed 0
++    setprop persist.platina.gkfix.last kernel_panic,_sde_encoder_phys_cmd_handle_ppdone_timeout
++    setprop sys.powerctl reboot,gkfix
++
++on property:sys.boot_completed=1 && property:persist.platina.gkfix.armed=1 && property:sys.platina.gkfix.locked=1 && property:sys.boot.reason=kernel_panic,stack
++    setprop persist.platina.gkfix.armed 0
++    setprop persist.platina.gkfix.last kernel_panic,stack
++    setprop sys.powerctl reboot,gkfix
++
++on property:sys.boot_completed=1 && property:persist.platina.gkfix.armed=1 && property:sys.platina.gkfix.locked=1 && property:sys.boot.reason=kernel_panic,sysrq
++    setprop persist.platina.gkfix.armed 0
++    setprop persist.platina.gkfix.last kernel_panic,sysrq
++    setprop sys.powerctl reboot,gkfix
++
++on property:sys.boot_completed=1 && property:persist.platina.gkfix.armed=1 && property:sys.platina.gkfix.locked=1 && property:sys.boot.reason=kernel_panic,sysrq,livelock,alarm
++    setprop persist.platina.gkfix.armed 0
++    setprop persist.platina.gkfix.last kernel_panic,sysrq,livelock,alarm
++    setprop sys.powerctl reboot,gkfix
++
++on property:sys.boot_completed=1 && property:persist.platina.gkfix.armed=1 && property:sys.platina.gkfix.locked=1 && property:sys.boot.reason=kernel_panic,sysrq,livelock,driver
++    setprop persist.platina.gkfix.armed 0
++    setprop persist.platina.gkfix.last kernel_panic,sysrq,livelock,driver
++    setprop sys.powerctl reboot,gkfix
++
++on property:sys.boot_completed=1 && property:persist.platina.gkfix.armed=1 && property:sys.platina.gkfix.locked=1 && property:sys.boot.reason=kernel_panic,sysrq,livelock,zombie
++    setprop persist.platina.gkfix.armed 0
++    setprop persist.platina.gkfix.last kernel_panic,sysrq,livelock,zombie
++    setprop sys.powerctl reboot,gkfix
++
++on property:sys.boot_completed=1 && property:persist.platina.gkfix.armed=1 && property:sys.platina.gkfix.locked=1 && property:sys.boot.reason=kernel_panic,wcnss
++    setprop persist.platina.gkfix.armed 0
++    setprop persist.platina.gkfix.last kernel_panic,wcnss
++    setprop sys.powerctl reboot,gkfix
++
++on property:sys.boot_completed=1 && property:persist.platina.gkfix.armed=1 && property:sys.platina.gkfix.locked=1 && property:sys.boot.reason=watchdog
++    setprop persist.platina.gkfix.armed 0
++    setprop persist.platina.gkfix.last watchdog
++    setprop sys.powerctl reboot,gkfix
++
++on property:sys.boot_completed=1 && property:persist.platina.gkfix.armed=1 && property:sys.platina.gkfix.locked=1 && property:sys.boot.reason=watchdog,aoc
++    setprop persist.platina.gkfix.armed 0
++    setprop persist.platina.gkfix.last watchdog,aoc
++    setprop sys.powerctl reboot,gkfix
++
++on property:sys.boot_completed=1 && property:persist.platina.gkfix.armed=1 && property:sys.platina.gkfix.locked=1 && property:sys.boot.reason=watchdog,apc
++    setprop persist.platina.gkfix.armed 0
++    setprop persist.platina.gkfix.last watchdog,apc
++    setprop sys.powerctl reboot,gkfix
++
++on property:sys.boot_completed=1 && property:persist.platina.gkfix.armed=1 && property:sys.platina.gkfix.locked=1 && property:sys.boot.reason=watchdog,apc,bl31,crashed
++    setprop persist.platina.gkfix.armed 0
++    setprop persist.platina.gkfix.last watchdog,apc,bl31,crashed
++    setprop sys.powerctl reboot,gkfix
++
++on property:sys.boot_completed=1 && property:persist.platina.gkfix.armed=1 && property:sys.platina.gkfix.locked=1 && property:sys.boot.reason=watchdog,apc,bl,debug,early
++    setprop persist.platina.gkfix.armed 0
++    setprop persist.platina.gkfix.last watchdog,apc,bl,debug,early
++    setprop sys.powerctl reboot,gkfix
++
++on property:sys.boot_completed=1 && property:persist.platina.gkfix.armed=1 && property:sys.platina.gkfix.locked=1 && property:sys.boot.reason=watchdog,apc,bl,early
++    setprop persist.platina.gkfix.armed 0
++    setprop persist.platina.gkfix.last watchdog,apc,bl,early
++    setprop sys.powerctl reboot,gkfix
++
++on property:sys.boot_completed=1 && property:persist.platina.gkfix.armed=1 && property:sys.platina.gkfix.locked=1 && property:sys.boot.reason=watchdog,apc,early
++    setprop persist.platina.gkfix.armed 0
++    setprop persist.platina.gkfix.last watchdog,apc,early
++    setprop sys.powerctl reboot,gkfix
++
++on property:sys.boot_completed=1 && property:persist.platina.gkfix.armed=1 && property:sys.platina.gkfix.locked=1 && property:sys.boot.reason=watchdog,apc,gsa,crashed
++    setprop persist.platina.gkfix.armed 0
++    setprop persist.platina.gkfix.last watchdog,apc,gsa,crashed
++    setprop sys.powerctl reboot,gkfix
++
++on property:sys.boot_completed=1 && property:persist.platina.gkfix.armed=1 && property:sys.platina.gkfix.locked=1 && property:sys.boot.reason=watchdog,apc,pbl,crashed
++    setprop persist.platina.gkfix.armed 0
++    setprop persist.platina.gkfix.last watchdog,apc,pbl,crashed
++    setprop sys.powerctl reboot,gkfix
++
++on property:sys.boot_completed=1 && property:persist.platina.gkfix.armed=1 && property:sys.platina.gkfix.locked=1 && property:sys.boot.reason=watchdog,apm
++    setprop persist.platina.gkfix.armed 0
++    setprop persist.platina.gkfix.last watchdog,apm
++    setprop sys.powerctl reboot,gkfix
++
++on property:sys.boot_completed=1 && property:persist.platina.gkfix.armed=1 && property:sys.platina.gkfix.locked=1 && property:sys.boot.reason=watchdog_apps_bark
++    setprop persist.platina.gkfix.armed 0
++    setprop persist.platina.gkfix.last watchdog_apps_bark
++    setprop sys.powerctl reboot,gkfix
++
++on property:sys.boot_completed=1 && property:persist.platina.gkfix.armed=1 && property:sys.platina.gkfix.locked=1 && property:sys.boot.reason=watchdog_apps_bite
++    setprop persist.platina.gkfix.armed 0
++    setprop persist.platina.gkfix.last watchdog_apps_bite
++    setprop sys.powerctl reboot,gkfix
++
++on property:sys.boot_completed=1 && property:persist.platina.gkfix.armed=1 && property:sys.platina.gkfix.locked=1 && property:sys.boot.reason=watchdog,gsa,hard
++    setprop persist.platina.gkfix.armed 0
++    setprop persist.platina.gkfix.last watchdog,gsa,hard
++    setprop sys.powerctl reboot,gkfix
++
++on property:sys.boot_completed=1 && property:persist.platina.gkfix.armed=1 && property:sys.platina.gkfix.locked=1 && property:sys.boot.reason=watchdog,gsa,soft
++    setprop persist.platina.gkfix.armed 0
++    setprop persist.platina.gkfix.last watchdog,gsa,soft
++    setprop sys.powerctl reboot,gkfix
++
++on property:sys.boot_completed=1 && property:persist.platina.gkfix.armed=1 && property:sys.platina.gkfix.locked=1 && property:sys.boot.reason=watchdog_nonsec
++    setprop persist.platina.gkfix.armed 0
++    setprop persist.platina.gkfix.last watchdog_nonsec
++    setprop sys.powerctl reboot,gkfix
++
++on property:sys.boot_completed=1 && property:persist.platina.gkfix.armed=1 && property:sys.platina.gkfix.locked=1 && property:sys.boot.reason=watchdog,pmucal
++    setprop persist.platina.gkfix.armed 0
++    setprop persist.platina.gkfix.last watchdog,pmucal
++    setprop sys.powerctl reboot,gkfix
++
++on property:sys.boot_completed=1 && property:persist.platina.gkfix.armed=1 && property:sys.platina.gkfix.locked=1 && property:sys.boot.reason=watchdogr
++    setprop persist.platina.gkfix.armed 0
++    setprop persist.platina.gkfix.last watchdogr
++    setprop sys.powerctl reboot,gkfix
++
++on property:sys.boot_completed=1 && property:persist.platina.gkfix.armed=1 && property:sys.platina.gkfix.locked=1 && property:sys.boot.reason=watchdog_rpm
++    setprop persist.platina.gkfix.armed 0
++    setprop persist.platina.gkfix.last watchdog_rpm
++    setprop sys.powerctl reboot,gkfix
++
++on property:sys.boot_completed=1 && property:persist.platina.gkfix.armed=1 && property:sys.platina.gkfix.locked=1 && property:sys.boot.reason=watchdog_rpm_bite
++    setprop persist.platina.gkfix.armed 0
++    setprop persist.platina.gkfix.last watchdog_rpm_bite
++    setprop sys.powerctl reboot,gkfix
++
++on property:sys.boot_completed=1 && property:persist.platina.gkfix.armed=1 && property:sys.platina.gkfix.locked=1 && property:sys.boot.reason=watchdog_sdi_apps_reset
++    setprop persist.platina.gkfix.armed 0
++    setprop persist.platina.gkfix.last watchdog_sdi_apps_reset
++    setprop sys.powerctl reboot,gkfix
++
++# TEST: `adb reboot gkfixtest` panik sonrasi yolu birebir taklit eder
++# (root'suz test icin; yalniz USB'den bilincli verilen komutla tetiklenir).
++on property:sys.boot_completed=1 && property:persist.platina.gkfix.armed=1 && property:sys.platina.gkfix.locked=1 && property:sys.boot.reason=reboot,gkfixtest
++    setprop persist.platina.gkfix.armed 0
++    setprop persist.platina.gkfix.last reboot,gkfixtest
++    setprop sys.powerctl reboot,gkfix

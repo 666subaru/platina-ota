@@ -400,3 +400,37 @@ index 38f0f506..3d0d8ee6 100644
 +        </interface>
 +    </hal>
  </compatibility-matrix>
+diff --git a/releasetools.py b/releasetools.py
+index d4eda416..370f5074 100644
+--- a/releasetools.py
++++ b/releasetools.py
+@@ -21,7 +21,7 @@ import re
+ def FullOTA_InstallBegin(info):
+   info.script.AppendExtra('assert(getprop("ro.boot.super_partition") == "system" || abort("ERROR: This recovery does not support retrofit dynamic partitions."););')
+   input_zip = info.input_zip
+-  AddImage(info, "RADIO", "super_dummy.img", "/tmp/super_dummy.img");
++  AddImage(info, input_zip, "RADIO", "super_dummy.img", "/tmp/super_dummy.img");
+   info.script.AppendExtra('package_extract_file("install/bin/flash_super_dummy.sh", "/tmp/flash_super_dummy.sh");')
+   info.script.AppendExtra('set_metadata("/tmp/flash_super_dummy.sh", "uid", 0, "gid", 0, "mode", 0755);')
+   info.script.AppendExtra('run_program("/tmp/flash_super_dummy.sh");')
+@@ -37,8 +37,9 @@ def IncrementalOTA_InstallEnd(info):
+   OTA_InstallEnd(info, input_zip)
+   return
+ 
+-def AddImage(info, dir, basename, dest):
+-  input_zip = info.input_zip
++def AddImage(info, input_zip, dir, basename, dest):
++  # input_zip parametre olarak aliniyor: artimli OTA'da info.input_zip YOK
++  # (info.target_zip / info.source_zip var). Eski hali artimli paket uretimini kiriyordu.
+   path = dir + "/" + basename
+   if path not in input_zip.namelist():
+     return
+@@ -49,6 +50,6 @@ def AddImage(info, dir, basename, dest):
+   info.script.AppendExtra('package_extract_file("%s", "%s");' % (basename, dest))
+ 
+ def OTA_InstallEnd(info, input_zip):
+-  AddImage(info, "IMAGES", "dtbo.img", "/dev/block/bootdevice/by-name/dtbo")
+-  AddImage(info, "IMAGES", "vbmeta.img", "/dev/block/bootdevice/by-name/vbmeta")
++  AddImage(info, input_zip, "IMAGES", "dtbo.img", "/dev/block/bootdevice/by-name/dtbo")
++  AddImage(info, input_zip, "IMAGES", "vbmeta.img", "/dev/block/bootdevice/by-name/vbmeta")
+   return

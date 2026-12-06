@@ -1,3 +1,25 @@
+Project Infinity-X 3.12-r6 — 06.12.2026
+========================================
+
+DÜZELTME
+- Telefon kendi kendine yeniden başladıktan sonra doğru PIN'in kabul
+  edilmemesi giderildi. Bu cihaz yaşı nedeniyle arada donanımsal bir
+  hatayla yeniden başlıyor; o açılışta güvenlik bileşeni (Gatekeeper)
+  doğru PIN'i reddediyordu ve ancak elle yeniden başlatınca düzeliyordu.
+  Artık telefon böyle bir açılıştan sonra, PIN sorulmadan önce kendini
+  bir kez daha temiz şekilde yeniden başlatıyor. Açılış yaklaşık bir
+  dakika uzar, PIN normal çalışır.
+  (GatekeeperHalDevice: resp->status: -30 — 6 Aralık'ta log ile doğrulandı)
+
+YENİ
+- Küçük güncelleme: r5'ten gelenler artık yalnızca değişen kısmı indirir
+  (37 MB, önceden 1,86 GB). Güncelleme ekranında iki seçenek görünürse
+  "yalnız r5'ten, 37 MB" olanı seçin. Telefonda r5 yoksa tam paketi seçin.
+
+DEĞİŞMEYEN
+- Güvenlik yaması 2026-09-01. Diğer her şey r5 ile aynı.
+
+
 Project Infinity-X 3.12-r5 — 14.11.2026
 ========================================
 

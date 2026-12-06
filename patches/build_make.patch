@@ -1,0 +1,19 @@
+diff --git a/tools/releasetools/non_ab_ota.py b/tools/releasetools/non_ab_ota.py
+index 47c269a1ce..707f730366 100644
+--- a/tools/releasetools/non_ab_ota.py
++++ b/tools/releasetools/non_ab_ota.py
+@@ -666,6 +666,14 @@ def GenerateNonAbOtaPackage(target_file, output_file, source_file=None):
+ 
+ 
+ def WriteFingerprintAssertion(script, target_info, source_info):
++  # platina yerel yamasi: TWRP getprop("ro.build.fingerprint") icin ROM'un degil
++  # KENDI parmak izini donduruyor; ayrica ROM parmak izi sahte ve her surumde ayni.
++  # Bu yuzden assertion artimli paketi TWRP'de her zaman durduruyordu (E3001).
++  # OTA_SKIP_FINGERPRINT_ASSERT=1 ile atlanir; cihaz kontrolu ve bolum bazli
++  # range_sha1/block_image_verify dogrulamalari aynen kalir.
++  if os.environ.get("OTA_SKIP_FINGERPRINT_ASSERT") == "1":
++    script.Print("Fingerprint check skipped; verifying partitions block by block.")
++    return
+   source_oem_props = source_info.oem_props
+   target_oem_props = target_info.oem_props
+ 

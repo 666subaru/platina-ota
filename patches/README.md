@@ -1,11 +1,11 @@
 # Patches / Yamalar
 
-🇬🇧 Local changes applied on top of the upstream sources for the current release (**3.12-r5**).
-Each file is a `git diff` against the pinned commit in [`../manifest/r5-pinned.xml`](../manifest/r5-pinned.xml),
+🇬🇧 Local changes applied on top of the upstream sources for the current release (**3.12-r6**).
+Each file is a `git diff` against the pinned commit in [`../manifest/r6-pinned.xml`](../manifest/r6-pinned.xml),
 applied from the root of the corresponding project.
 
-🇹🇷 Güncel sürüm (**3.12-r5**) için upstream kaynakların üzerine uygulanan yerel değişiklikler.
-Her dosya, [`../manifest/r5-pinned.xml`](../manifest/r5-pinned.xml) içindeki sabit commit'e karşı alınmış bir
+🇹🇷 Güncel sürüm (**3.12-r6**) için upstream kaynakların üzerine uygulanan yerel değişiklikler.
+Her dosya, [`../manifest/r6-pinned.xml`](../manifest/r6-pinned.xml) içindeki sabit commit'e karşı alınmış bir
 `git diff`'tir ve ilgili projenin kök dizininden uygulanır.
 
 ```bash
@@ -19,6 +19,7 @@ cd kernel/xiaomi/sdm660 && git apply /path/to/patches/kernel_xiaomi_sdm660.patch
 | `device_xiaomi_sdm660-common.patch` | [sabarop/android_device_xiaomi_sdm660-common](https://github.com/sabarop/android_device_xiaomi_sdm660-common) | Apache-2.0 |
 | `vendor_xiaomi_sdm660-common.patch` | [sabarop/android_vendor_xiaomi_sdm660-common](https://github.com/sabarop/android_vendor_xiaomi_sdm660-common) | build files only / yalnız derleme dosyaları |
 | `packages_apps_Updater.patch` | [ProjectInfinity-X/packages_apps_Updater](https://github.com/ProjectInfinity-X/packages_apps_Updater) | Apache-2.0 |
+| `build_make.patch` | [ProjectInfinity-X/build](https://github.com/ProjectInfinity-X/build) | Apache-2.0 |
 
 Each patch is distributed under the license of the project it modifies.
 Her yama, değiştirdiği projenin lisansı altında dağıtılır.
@@ -37,6 +38,15 @@ Her yama, değiştirdiği projenin lisansı altında dağıtılır.
   `scripts/sign-file.c` already handles it. Host tool only; no effect on the device kernel.
 
 ### `device_xiaomi_platina.patch`
+- **Recover from Gatekeeper failure after a kernel panic** (`init/init.platina.gkfix.rc`, installed to
+  `/system_ext/etc/init`). This aging device occasionally reboots on its own with a hardware-related
+  kernel panic (`kernel_panic,bug`, an IPI not answered from `lpm_cpuidle`). After such a boot, the
+  Qualcomm Gatekeeper TA rejects the correct PIN (`GatekeeperHalDevice: resp->status: -30`) until a
+  clean reboot. The rc file performs one clean reboot when the boot reason is any
+  `kernel_panic*`/`watchdog*` value, before the user has unlocked. Guards: it never fires once the
+  user has unlocked during the current boot, and a persistent "armed" flag (set on successful unlock,
+  cleared before rebooting) prevents loops. `adb reboot gkfixtest` exercises the same path for testing.
+  `sys.powerctl` can only be set from the `init` domain, which is why the file lives on system_ext.
 - `TARGET_KERNEL_CONFIG` switched to the config-fragment layout used by the 4.19 kernel branch
   (there is no monolithic `platina_defconfig`), with `platina-fix.config` appended last.
 
@@ -47,6 +57,9 @@ Her yama, değiştirdiği projenin lisansı altında dağıtılır.
 - **4K/QHD camcorder profiles removed** (`media_profiles_vendor.xml`) — 2160p, qhd, 2k, 4kdci and
   their timelapse variants were all declared as H.264, so camera apps offered sizes that could never
   be recorded.
+- **`releasetools.py` incremental OTA fix** — `AddImage()` read `info.input_zip`, which only exists
+  when generating full OTAs, so incremental packages could not be built. It now receives the zip as
+  a parameter.
 - **Dolby HAL in the framework compatibility matrix** — the vendor branch ships
   `vendor.dolby.hardware.dms@2.0`, which the device branch's matrix did not list, failing the VINTF
   check. Added as `optional="true"`.
@@ -59,6 +72,13 @@ Her yama, değiştirdiği projenin lisansı altında dağıtılır.
 ### `packages_apps_Updater.patch`
 - Points the OTA and changelog URLs to this repository, since `platina` is not an official
   Infinity-X device.
+
+### `build_make.patch`
+- `tools/releasetools/non_ab_ota.py`: the build-fingerprint assertion of non-A/B incremental OTAs can
+  be skipped with `OTA_SKIP_FINGERPRINT_ASSERT=1`. TWRP answers `getprop("ro.build.fingerprint")`
+  with its own fingerprint, so every incremental package aborted with `E3001`; in addition, this ROM's
+  fingerprint is a constant spoofed value. The device check and the per-partition
+  `range_sha1`/`block_image_verify` checks remain, and they run before anything is written.
 
 ## Non-patch changes
 
@@ -84,6 +104,15 @@ Her yama, değiştirdiği projenin lisansı altında dağıtılır.
   böyle yapıyordu. Yalnızca derleme makinesindeki aracı etkiler, cihaz kernel'ine etkisi yok.
 
 ### `device_xiaomi_platina.patch`
+- **Panik sonrası Gatekeeper hatasından kurtarma** (`init/init.platina.gkfix.rc`, `/system_ext/etc/init`
+  altına kurulur). Yaşlanan cihaz arada donanımsal bir kernel paniğiyle kendi kendine yeniden başlıyor
+  (`kernel_panic,bug`, `lpm_cpuidle`'dan cevap verilmeyen IPI). Böyle bir açılıştan sonra Qualcomm
+  Gatekeeper TA, temiz bir yeniden başlatmaya kadar doğru PIN'i reddediyor
+  (`GatekeeperHalDevice: resp->status: -30`). Betik, açılış sebebi herhangi bir `kernel_panic*`/`watchdog*`
+  değeriyse ve kullanıcı henüz kilidi açmamışsa bir kez temiz yeniden başlatma yapar. Korumalar: bu
+  açılışta kilit açıldıysa asla tetiklenmez; kalıcı "armed" bayrağı (başarılı kilit açılışında kurulur,
+  yeniden başlatmadan önce sıfırlanır) döngüyü önler. Test için `adb reboot gkfixtest` aynı yolu çalıştırır.
+  `sys.powerctl` yalnızca `init` domain'inden ayarlanabildiği için dosya system_ext'te.
 - `TARGET_KERNEL_CONFIG`, 4.19 kernel dalının kullandığı fragment düzenine geçirildi (tek parça
   `platina_defconfig` yok); `platina-fix.config` en sona eklendi.
 
@@ -94,6 +123,8 @@ Her yama, değiştirdiği projenin lisansı altında dağıtılır.
 - **4K/QHD kamera profilleri kaldırıldı** (`media_profiles_vendor.xml`) — 2160p, qhd, 2k, 4kdci ve
   timelapse varyantları H.264 olarak tanımlıydı; kamera uygulamaları hiç kaydedilemeyecek boyutlar
   sunuyordu.
+- **`releasetools.py` artımlı OTA düzeltmesi** — `AddImage()`, yalnızca tam OTA üretilirken var olan
+  `info.input_zip`'i okuyordu; artımlı paket üretilemiyordu. Zip artık parametre olarak veriliyor.
 - **Dolby HAL uyumluluk matrisine eklendi** — vendor dalı `vendor.dolby.hardware.dms@2.0` içeriyor,
   device dalının matrisinde karşılığı olmadığı için VINTF kontrolü başarısız oluyordu.
   `optional="true"` olarak eklendi.
@@ -104,6 +135,13 @@ Her yama, değiştirdiği projenin lisansı altında dağıtılır.
 
 ### `packages_apps_Updater.patch`
 - `platina` resmi bir Infinity-X cihazı olmadığı için OTA ve changelog adresleri bu depoya yönlendirildi.
+
+### `build_make.patch`
+- `tools/releasetools/non_ab_ota.py`: non-A/B artımlı OTA'lardaki parmak izi kontrolü
+  `OTA_SKIP_FINGERPRINT_ASSERT=1` ile atlanabiliyor. TWRP `getprop("ro.build.fingerprint")` sorusuna
+  kendi parmak izini veriyor, bu yüzden her artımlı paket `E3001` ile duruyordu; ayrıca bu ROM'un parmak
+  izi sabit, sahte bir değer. Cihaz kontrolü ve bölüm bazlı `range_sha1`/`block_image_verify`
+  kontrolleri aynen duruyor ve hiçbir şey yazılmadan önce çalışıyor.
 
 ## Yama dışı değişiklikler
 

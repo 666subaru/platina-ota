@@ -71,7 +71,7 @@ blobs and GApps that ship with every build of this kind.
 | Kernel (4.19) | [sabarop/kernel_xiaomi_sdm660](https://github.com/sabarop/kernel_xiaomi_sdm660) | `lineage-23.2-ksu` |
 | Vendor | [sabarop/android_vendor_xiaomi_platina](https://github.com/sabarop/android_vendor_xiaomi_platina), [sdm660-common](https://github.com/sabarop/android_vendor_xiaomi_sdm660-common) | `16`, `16-Inf` |
 
-- [`manifest/r5-pinned.xml`](manifest/r5-pinned.xml) — exact commit of every project used for the current release
+- [`manifest/r6-pinned.xml`](manifest/r6-pinned.xml) — exact commit of every project used for the current release
 - [`manifest/local_manifest.xml`](manifest/local_manifest.xml) — device-specific repositories
 - [`patches/`](patches/) — our local changes, with an explanation of each
 
@@ -158,7 +158,7 @@ dosyaları ve GApps kapalı kaynaktır.
 | Kernel (4.19) | [sabarop/kernel_xiaomi_sdm660](https://github.com/sabarop/kernel_xiaomi_sdm660) | `lineage-23.2-ksu` |
 | Vendor | [sabarop/android_vendor_xiaomi_platina](https://github.com/sabarop/android_vendor_xiaomi_platina), [sdm660-common](https://github.com/sabarop/android_vendor_xiaomi_sdm660-common) | `16`, `16-Inf` |
 
-- [`manifest/r5-pinned.xml`](manifest/r5-pinned.xml) — güncel sürümde kullanılan her projenin tam commit'i
+- [`manifest/r6-pinned.xml`](manifest/r6-pinned.xml) — güncel sürümde kullanılan her projenin tam commit'i
 - [`manifest/local_manifest.xml`](manifest/local_manifest.xml) — cihaza özel depolar
 - [`patches/`](patches/) — yerel değişikliklerimiz ve her birinin açıklaması
 

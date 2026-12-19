@@ -1,11 +1,11 @@
 # Patches / Yamalar
 
-🇬🇧 Local changes applied on top of the upstream sources for the current release (**3.12-r6**).
-Each file is a `git diff` against the pinned commit in [`../manifest/r6-pinned.xml`](../manifest/r6-pinned.xml),
+🇬🇧 Local changes applied on top of the upstream sources for the current release (**3.12-r7**).
+Each file is a `git diff` against the pinned commit in [`../manifest/r7-pinned.xml`](../manifest/r7-pinned.xml),
 applied from the root of the corresponding project.
 
-🇹🇷 Güncel sürüm (**3.12-r6**) için upstream kaynakların üzerine uygulanan yerel değişiklikler.
-Her dosya, [`../manifest/r6-pinned.xml`](../manifest/r6-pinned.xml) içindeki sabit commit'e karşı alınmış bir
+🇹🇷 Güncel sürüm (**3.12-r7**) için upstream kaynakların üzerine uygulanan yerel değişiklikler.
+Her dosya, [`../manifest/r7-pinned.xml`](../manifest/r7-pinned.xml) içindeki sabit commit'e karşı alınmış bir
 `git diff`'tir ve ilgili projenin kök dizininden uygulanır.
 
 ```bash
@@ -20,6 +20,7 @@ cd kernel/xiaomi/sdm660 && git apply /path/to/patches/kernel_xiaomi_sdm660.patch
 | `vendor_xiaomi_sdm660-common.patch` | [sabarop/android_vendor_xiaomi_sdm660-common](https://github.com/sabarop/android_vendor_xiaomi_sdm660-common) | build files only / yalnız derleme dosyaları |
 | `packages_apps_Updater.patch` | [ProjectInfinity-X/packages_apps_Updater](https://github.com/ProjectInfinity-X/packages_apps_Updater) | Apache-2.0 |
 | `build_make.patch` | [ProjectInfinity-X/build](https://github.com/ProjectInfinity-X/build) | Apache-2.0 |
+| `system_core.patch` | [ProjectInfinity-X/system_core](https://github.com/ProjectInfinity-X/system_core) | Apache-2.0 |
 
 Each patch is distributed under the license of the project it modifies.
 Her yama, değiştirdiği projenin lisansı altında dağıtılır.
@@ -79,6 +80,14 @@ Her yama, değiştirdiği projenin lisansı altında dağıtılır.
   with its own fingerprint, so every incremental package aborted with `E3001`; in addition, this ROM's
   fingerprint is a constant spoofed value. The device check and the per-partition
   `range_sha1`/`block_image_verify` checks remain, and they run before anything is written.
+
+### `system_core.patch`
+- **Off-mode charging screen stayed black** (`healthd/healthd_mode_charger.cpp`). The phone's hall
+  sensor (`gpio-keys`) reports `SW_LID=1` all the time, even with no cover. The charger UI treated that
+  as a closed foldable: it blanked the main panel and tried to unblank a second ("outer") display, which
+  does not exist on this fbdev device, so the screen stayed off after the boot logo while charging
+  worked. `SW_LID` is now ignored unless the graphics backend has multiple connectors. The charger is
+  a static library linked into `android.hardware.health-service.qti`.
 
 ## Non-patch changes
 
@@ -142,6 +151,14 @@ Her yama, değiştirdiği projenin lisansı altında dağıtılır.
   kendi parmak izini veriyor, bu yüzden her artımlı paket `E3001` ile duruyordu; ayrıca bu ROM'un parmak
   izi sabit, sahte bir değer. Cihaz kontrolü ve bölüm bazlı `range_sha1`/`block_image_verify`
   kontrolleri aynen duruyor ve hiçbir şey yazılmadan önce çalışıyor.
+
+### `system_core.patch`
+- **Kapalıyken şarj ekranı siyah kalıyordu** (`healthd/healthd_mode_charger.cpp`). Telefonun hall
+  sensörü (`gpio-keys`), kılıf olmasa bile sürekli `SW_LID=1` bildiriyor. Şarj arayüzü bunu kapanmış
+  katlanabilir telefon sanıyor, ana paneli kapatıp ikinci ("dış") ekranı açmaya çalışıyordu. Bu fbdev
+  cihazda öyle bir ekran yok, bu yüzden şarj çalışsa da açılış logosundan sonra ekran kapalı kalıyordu.
+  `SW_LID` artık yalnızca grafik altyapısında birden fazla ekran bağlantısı varsa dikkate alınıyor.
+  Şarj arayüzü `android.hardware.health-service.qti` içine statik olarak bağlanan bir kütüphane.
 
 ## Yama dışı değişiklikler
 

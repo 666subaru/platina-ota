@@ -1,21 +1,21 @@
 {
   "response": [
     {
-      "timestamp": 1796530517,
-      "filename": "Project_Infinity-X-3.12-platina-r5-to-r6-INCREMENTAL.zip",
-      "md5": "01fce75a1a1a4ac101ddcd85cc533fe5",
-      "size": 38259422,
-      "download": "https://github.com/666subaru/platina-ota/releases/download/v3.12-20261206-r6/Project_Infinity-X-3.12-platina-r5-to-r6-INCREMENTAL.zip",
-      "version": "3.12-r6 (yalnız r5'ten, 37 MB)",
+      "timestamp": 1797710433,
+      "filename": "Project_Infinity-X-3.12-platina-r6-to-r7-INCREMENTAL.zip",
+      "md5": "0e315213d3ba5198c2a4b71ec97eff0d",
+      "size": 38113955,
+      "download": "https://github.com/666subaru/platina-ota/releases/download/v3.12-20261219-r7/Project_Infinity-X-3.12-platina-r6-to-r7-INCREMENTAL.zip",
+      "version": "3.12-r7 (yalnız r6'dan, 37 MB)",
       "romtype": "UNOFFICIAL"
     },
     {
-      "timestamp": 1796530517,
-      "filename": "Project_Infinity-X-3.12-platina-06.12.2026-r6-GAPPS-UNOFFICIAL.zip",
-      "md5": "cd4413e42552a7ab2c158d48026b857c",
-      "size": 1861079572,
-      "download": "https://github.com/666subaru/platina-ota/releases/download/v3.12-20261206-r6/Project_Infinity-X-3.12-platina-06.12.2026-r6-GAPPS-UNOFFICIAL.zip",
-      "version": "3.12-r6",
+      "timestamp": 1797710433,
+      "filename": "Project_Infinity-X-3.12-platina-19.12.2026-r7-GAPPS-UNOFFICIAL.zip",
+      "md5": "625b8f5d9958c219d15d2921d3b7968b",
+      "size": 1861070425,
+      "download": "https://github.com/666subaru/platina-ota/releases/download/v3.12-20261219-r7/Project_Infinity-X-3.12-platina-19.12.2026-r7-GAPPS-UNOFFICIAL.zip",
+      "version": "3.12-r7",
       "romtype": "UNOFFICIAL"
     }
   ]

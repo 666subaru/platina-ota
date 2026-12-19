@@ -1,3 +1,19 @@
+Project Infinity-X 3.12-r7 — 19.12.2026
+========================================
+
+DÜZELTME
+- Telefon kapalıyken şarja takılınca pil ekranı artık görünüyor.
+  Önceden Mi logosundan sonra ekran siyah kalıyordu (şarj oluyordu ama
+  hiçbir şey göstermiyordu). Sebep: telefonun kılıf sensörü sürekli
+  "kapak kapalı" bildiriyor; şarj ekranı bunu katlanabilir telefon gibi
+  yorumlayıp ekranı kapatıyordu. Artık bu sinyal tek ekranlı telefonda
+  dikkate alınmıyor.
+  Pil animasyonu birkaç saniye görünüp kendiliğinden kararır (pil tasarrufu);
+  güç tuşuna kısa basınca yeniden görünür, uzun basınca telefon açılır.
+
+DEĞİŞMEYEN
+- Güvenlik yaması 2026-09-01. Diğer her şey r6 ile aynı.
+
 Project Infinity-X 3.12-r6 — 06.12.2026
 ========================================
 

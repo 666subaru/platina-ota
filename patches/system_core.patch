@@ -1,0 +1,16 @@
+diff --git a/healthd/healthd_mode_charger.cpp b/healthd/healthd_mode_charger.cpp
+index 54b469be3..7b0059bef 100644
+--- a/healthd/healthd_mode_charger.cpp
++++ b/healthd/healthd_mode_charger.cpp
+@@ -456,6 +456,11 @@ int Charger::SetKeyCallback(int code, int value) {
+ int Charger::SetSwCallback(int code, int value) {
+     if (code > SW_MAX) return -1;
+     if (code == SW_LID) {
++        // Lid/fold switching only makes sense with a second display. On single
++        // display devices (e.g. fbdev, Xiaomi platina whose hall sensor reports
++        // SW_LID=1 all the time) this would blank the only panel and try to
++        // unblank a non-existent "outer" one, leaving the charger screen black.
++        if (healthd_draw_ == nullptr || !healthd_draw_->has_multiple_connectors()) return 0;
+         if ((screen_switch_ == SCREEN_SWITCH_DEFAULT) || ((value != 0) && (drm_ == DRM_INNER)) ||
+             ((value == 0) && (drm_ == DRM_OUTER))) {
+             screen_switch_ = SCREEN_SWITCH_ENABLE;
